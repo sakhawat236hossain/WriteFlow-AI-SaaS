@@ -7,9 +7,10 @@ import { auth } from "@/auth";
 // GET user profile details + live usage aggregates
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session || !session.user) {
       return NextResponse.json(
@@ -19,7 +20,7 @@ export async function GET(
     }
 
     // Security Gate: Users can only retrieve their own profile details (unless ADMIN)
-    const isOwner = session.user.id === params.id;
+    const isOwner = session.user.id === id;
     const isAdmin = session.user.role === "ADMIN";
     
     if (!isOwner && !isAdmin) {
@@ -31,7 +32,7 @@ export async function GET(
 
     await connectToDatabase();
 
-    const dbUser = await User.findById(params.id).lean();
+    const dbUser = await User.findById(id).lean();
     if (!dbUser) {
       return NextResponse.json(
         { success: false, message: "User not found." },
@@ -40,10 +41,10 @@ export async function GET(
     }
 
     // 1. Fetch total documents created by user
-    const totalDocs = await Document.countDocuments({ authorId: params.id });
+    const totalDocs = await Document.countDocuments({ authorId: id });
 
     // 2. Fetch all user documents to dynamically calculate precise words count
-    const userDocs = await Document.find({ authorId: params.id }, "content").lean();
+    const userDocs = await Document.find({ authorId: id }, "content").lean();
     let totalWords = 0;
     
     userDocs.forEach((doc) => {
@@ -83,9 +84,10 @@ export async function GET(
 // PATCH to edit user profile bio, avatar, and name (or roles/bans if Admin)
 export async function PATCH(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session || !session.user) {
       return NextResponse.json(
@@ -94,7 +96,7 @@ export async function PATCH(
       );
     }
 
-    const isOwner = session.user.id === params.id;
+    const isOwner = session.user.id === id;
     const isAdmin = session.user.role === "ADMIN";
 
     // Security Gate: User must be original owner OR an administrator
@@ -125,7 +127,7 @@ export async function PATCH(
     }
 
     const updatedUser = await User.findByIdAndUpdate(
-      params.id,
+      id,
       { $set: updateData },
       { new: true, runValidators: true }
     ).lean();
@@ -156,9 +158,10 @@ export async function PATCH(
 // DELETE user account
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session || !session.user) {
       return NextResponse.json(
@@ -167,7 +170,7 @@ export async function DELETE(
       );
     }
 
-    const isOwner = session.user.id === params.id;
+    const isOwner = session.user.id === id;
     const isAdmin = session.user.role === "ADMIN";
 
     if (!isOwner && !isAdmin) {
@@ -178,7 +181,7 @@ export async function DELETE(
     }
 
     await connectToDatabase();
-    await User.findByIdAndDelete(params.id);
+    await User.findByIdAndDelete(id);
 
     return NextResponse.json({
       success: true,

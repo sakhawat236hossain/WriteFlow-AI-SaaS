@@ -5,9 +5,10 @@ import { auth } from "@/auth";
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session || !session.user) {
       return NextResponse.json(
@@ -18,7 +19,7 @@ export async function DELETE(
 
     await connectToDatabase();
 
-    const review = await Review.findById(params.id);
+    const review = await Review.findById(id);
     if (!review) {
       return NextResponse.json(
         { success: false, message: "Review not found." },
@@ -37,7 +38,7 @@ export async function DELETE(
       );
     }
 
-    await Review.findByIdAndDelete(params.id);
+    await Review.findByIdAndDelete(id);
 
     return NextResponse.json({
       success: true,

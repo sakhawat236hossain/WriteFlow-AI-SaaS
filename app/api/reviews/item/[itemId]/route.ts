@@ -5,14 +5,15 @@ import "@/models/User"; // Trigger schema register to avoid Mongoose compilation
 
 export async function GET(
   req: Request,
-  { params }: { params: { itemId: string } }
+  { params }: { params: Promise<{ itemId: string }> }
 ) {
   try {
+    const { itemId } = await params;
     await connectToDatabase();
 
     // Query all reviews with "Approved" status and join User records to show names & avatars
     const reviews = await Review.find({ 
-      itemId: params.itemId, 
+      itemId: itemId, 
       status: "Approved" 
     })
       .populate("userId", "name avatar")

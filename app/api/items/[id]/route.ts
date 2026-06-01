@@ -5,14 +5,15 @@ import { Template } from "@/models/Template";
 // GET a single template by ID
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     await connectToDatabase();
     
     // Increment usage count atomically when fetched for details/use
     const template = await Template.findByIdAndUpdate(
-      params.id,
+      id,
       { $inc: { usageCount: 1 } },
       { new: true }
     ).lean();
@@ -41,13 +42,14 @@ export async function GET(
 // PATCH to edit a template by ID (Admin control)
 export async function PATCH(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     await connectToDatabase();
     const data = await req.json();
 
-    const template = await Template.findByIdAndUpdate(params.id, data, {
+    const template = await Template.findByIdAndUpdate(id, data, {
       new: true,
       runValidators: true,
     });
@@ -76,12 +78,13 @@ export async function PATCH(
 // DELETE a template by ID (Admin control)
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     await connectToDatabase();
 
-    const template = await Template.findByIdAndDelete(params.id);
+    const template = await Template.findByIdAndDelete(id);
 
     if (!template) {
       return NextResponse.json(

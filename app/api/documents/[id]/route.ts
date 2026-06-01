@@ -5,9 +5,10 @@ import { auth } from "@/auth";
 
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session || !session.user) {
       return NextResponse.json(
@@ -18,7 +19,7 @@ export async function GET(
 
     await connectToDatabase();
 
-    const document = await Document.findById(params.id);
+    const document = await Document.findById(id);
     if (!document) {
       return NextResponse.json(
         { success: false, message: "Document not found." },
@@ -50,9 +51,10 @@ export async function GET(
 
 export async function PATCH(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session || !session.user) {
       return NextResponse.json(
@@ -65,7 +67,7 @@ export async function PATCH(
 
     await connectToDatabase();
 
-    const document = await Document.findById(params.id);
+    const document = await Document.findById(id);
     if (!document) {
       return NextResponse.json(
         { success: false, message: "Document not found." },
@@ -83,7 +85,7 @@ export async function PATCH(
 
     // Perform updates
     const updatedDoc = await Document.findByIdAndUpdate(
-      params.id,
+      id,
       { $set: data },
       { new: true, runValidators: true }
     );
@@ -104,9 +106,10 @@ export async function PATCH(
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session || !session.user) {
       return NextResponse.json(
@@ -117,7 +120,7 @@ export async function DELETE(
 
     await connectToDatabase();
 
-    const document = await Document.findById(params.id);
+    const document = await Document.findById(id);
     if (!document) {
       return NextResponse.json(
         { success: false, message: "Document not found." },
@@ -133,7 +136,7 @@ export async function DELETE(
       );
     }
 
-    await Document.findByIdAndDelete(params.id);
+    await Document.findByIdAndDelete(id);
 
     return NextResponse.json({
       success: true,
